@@ -1,106 +1,62 @@
 import Foundation
-import SwiftUI
+import Combine
 
-/// URLRouter handles custom URL schemes for the Word Guess app
+/// Custom-scheme URLs may come from any installed app or website.
 class URLRouter: ObservableObject {
-    @Published var activeRoute: AppRoute? = nil
+    @Published var activeRoute: AppRoute?
     @Published var showAlert = false
     @Published var alertMessage = ""
-    
-    /// Available routes in the app
+
     enum AppRoute: Equatable {
         case game
         case leaderboard
         case newGame
-        case gameWithWord(String)
-        case unknown(String)
     }
-    
-    /// Handle incoming URLs and route to appropriate screens
+
+    static func route(for url: URL) -> AppRoute? {
+        guard url.absoluteString.utf8.count <= 2_048,
+              let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              components.scheme?.lowercased() == "wordguess",
+              components.user == nil, components.password == nil,
+              components.port == nil, components.fragment == nil,
+              components.query == nil else { return nil }
+
+        switch (components.host?.lowercased(), components.percentEncodedPath) {
+        case ("game", ""), ("game", "/"): return .game
+        case ("game", "/new"): return .newGame
+        case ("leaderboard", ""), ("leaderboard", "/"): return .leaderboard
+        default: return nil
+        }
+    }
+
+    @discardableResult
     func handle(_ url: URL) -> Bool {
-        print("🔗 URLRouter handling URL: \(url)")
-        
-        guard url.scheme == "wordguess" else {
-            print("⚠️ Unknown URL scheme: \(url.scheme ?? "nil")")
-            return false
-        }
-        
-        let host = url.host ?? ""
-        let path = url.path
-        let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
-        let queryItems = components?.queryItems
-        
-        print("🔗 URL Details:")
-        print("   Host: \(host)")
-        print("   Path: \(path)")
-        print("   Query Items: \(queryItems?.description ?? "none")")
-        
-        // Route based on host and path
-        switch host {
-        case "game":
-            if path == "/new" {
-                activeRoute = .newGame
-                print("✅ Routing to: New Game")
-                return true
-            } else if let wordParam = queryItems?.first(where: { $0.name == "word" })?.value {
-                activeRoute = .gameWithWord(wordParam)
-                print("✅ Routing to: Game with word '\(wordParam)'")
-                return true
-            } else {
-                activeRoute = .game
-                print("✅ Routing to: Game Screen")
-                return true
-            }
-            
-        case "leaderboard":
-            activeRoute = .leaderboard
-            print("✅ Routing to: Leaderboard")
-            return true
-            
-        default:
-            activeRoute = .unknown(url.absoluteString)
-            alertMessage = "Unknown URL: \(url.absoluteString)"
+        guard let route = Self.route(for: url) else {
+            activeRoute = nil
+            // Never reflect arbitrary URL payloads into UI or logs.
+            alertMessage = "This link is not supported."
             showAlert = true
-            print("❌ Unknown route: \(host)")
             return false
         }
+        showAlert = false
+        alertMessage = ""
+        activeRoute = route
+        return true
     }
-    
-    /// Clear the current route
-    func clearRoute() {
-        activeRoute = nil
-        print("🔗 Route cleared")
-    }
-    
-    /// Generate example URLs for testing
-    static let exampleURLs: [String: String] = [
-        "Open Game": "wordguess://game",
-        "New Game": "wordguess://game/new", 
-        "Game with Word": "wordguess://game?word=SWIFT",
-        "Leaderboard": "wordguess://leaderboard"
-    ]
-}
 
-/// Extension to provide URL examples for testing
-extension URLRouter {
-    /// Print testing instructions to console
-    static func printTestingInstructions() {
-        print("🔗 === URL SCHEME TESTING INSTRUCTIONS ===")
-        print("📱 Test these URLs in Safari or Notes app:")
-        
-        for (description, url) in exampleURLs {
-            print("   \(description): \(url)")
-        }
-        
-        print("")
-        print("💡 How to test:")
-        print("   1. Open Safari on your device/simulator")
-        print("   2. Type one of the URLs above in the address bar")
-        print("   3. Tap 'Go' - iOS will prompt to open your app")
-        print("   4. Check console for routing messages")
-        print("")
-        print("📋 Or copy URLs to Notes and tap them")
-        print("🔗 =====================================")
+    func clearRoute() { activeRoute = nil }
+
+    /// Preview support is compiled out of release builds at the SDK entry point.
+    static func isAllowedPreviewURL(_ url: URL, schemes: [String]) -> Bool {
+        guard url.absoluteString.utf8.count <= 8_192,
+              let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              let scheme = components.scheme?.lowercased(),
+              schemes.map({ $0.lowercased() }).contains(scheme),
+              scheme.hasPrefix("amp-") || scheme.hasPrefix("amplitude-"),
+              components.host == "preview",
+              components.user == nil, components.password == nil,
+              components.port == nil, components.fragment == nil,
+              components.percentEncodedPath.isEmpty else { return false }
+        return true
     }
 }
-

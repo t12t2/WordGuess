@@ -82,7 +82,6 @@ struct LeaderboardView: View {
                 // Action buttons
                 VStack(spacing: 15) {
                     Button("Start New Game") {
-                        analytics.setUserId(nil)
                         onStartNewGame()
                     }
                     .font(.title2)
@@ -93,7 +92,6 @@ struct LeaderboardView: View {
                     .cornerRadius(10)
                     
                     Button("Close") {
-                        analytics.setUserId(nil)
                         dismiss()
                     }
                     .font(.title3)

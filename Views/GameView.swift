@@ -13,10 +13,14 @@ struct GameView: View {
     @State private var showingHappyCat = false
     @State private var winnerName = ""
     @State private var showingLeaderboard = false
+    @State private var showingPrivacySettings = false
     
     var body: some View {
         NavigationView {
             VStack(spacing: 20) {
+                Button("Privacy Settings") { showingPrivacySettings = true }
+                    .padding(.top)
+
                 // Title
                 Text("Word Guess")
                     .font(.largeTitle)
@@ -47,6 +51,7 @@ struct GameView: View {
                         .accessibilityIdentifier("StartGameButton")
                         
                         Button("View Leaderboard") {
+                            analytics.setSensitiveScreenVisible(true)
                             showingLeaderboard = true
                             analytics.trackScreen("LeaderboardScreen")
                         }
@@ -144,6 +149,9 @@ struct GameView: View {
                                     .textFieldStyle(RoundedBorderTextFieldStyle())
                                     .autocapitalization(.allCharacters)
                                     .disableAutocorrection(true)
+                                    .onChange(of: inputText) { value in
+                                        inputText = String(value.prefix(5))
+                                    }
                                     .accessibilityIdentifier("WordInputField")
                                 
                                 HStack(spacing: 10) {
@@ -206,8 +214,34 @@ struct GameView: View {
             }
             .navigationBarHidden(true)
         }
+        .sheet(isPresented: $showingPrivacySettings) {
+            NavigationView {
+                Form {
+                    Toggle("Share game analytics", isOn: Binding(
+                        get: { analytics.analyticsEnabled },
+                        set: { analytics.setAnalyticsEnabled($0) }
+                    ))
+                    Text("Optional. Shares game counts and results. Player names and typed words stay on this device.")
+                    Toggle("Share session recordings", isOn: Binding(
+                        get: { analytics.replayEnabled },
+                        set: { analytics.setReplayEnabled($0) }
+                    ))
+                    .disabled(!analytics.analyticsEnabled)
+                    Text("Optional. Records interactions on game screens to help improve the app. Name entry and the leaderboard are excluded.")
+                }
+                .navigationTitle("Privacy")
+                .toolbar { Button("Done") { showingPrivacySettings = false } }
+            }
+        }
+        .onChange(of: showingPrivacySettings) { isPresented in
+            updateReplayPrivacy()
+        }
+        .onChange(of: showingWinAlert) { _ in updateReplayPrivacy() }
+        .onChange(of: showingLeaderboard) { _ in updateReplayPrivacy() }
+        .onChange(of: analytics.replayEnabled) { _ in updateReplayPrivacy() }
         .onChange(of: game.gameState) { state in
             if state == .won {
+                analytics.setSensitiveScreenVisible(true)
                 showingHappyCat = true
             } else if state == .lost {
                 showingLoseAlert = true
@@ -250,9 +284,11 @@ struct GameView: View {
         )
         .alert("You Won! 🎉", isPresented: $showingWinAlert) {
             TextField("Enter your name", text: $winnerName)
+                .onChange(of: winnerName) { value in
+                    winnerName = String(value.prefix(40))
+                }
             Button("Save Score") {
                 if !winnerName.isEmpty {
-                    analytics.setUserIdFromName(winnerName)
                     let finalScore = max(0, game.score)
                     leaderboard.addScore(name: winnerName, score: finalScore, word: game.currentWord, guesses: game.guessCount)
                 }
@@ -306,46 +342,32 @@ struct GameView: View {
             game.startNewGame()
             analytics.trackGameStarted()
         }
-        .onReceive(NotificationCenter.default.publisher(for: .startGameWithWord)) { notification in
-            if let word = notification.object as? String {
-                print("🔗 URL requested game with word: \(word) (starting random game instead)")
-                if game.gameState != .waiting {
-                    game.endGame()
-                }
-                // Start a regular new game (setting specific words would make game too easy)
-                game.startNewGame()
-                analytics.trackGameStarted()
-                
-                // Show a message about the URL
-                urlRouter.alertMessage = "Game started! (Requested word: \(word))"
-                urlRouter.showAlert = true
-            }
-        }
         .onReceive(NotificationCenter.default.publisher(for: .showLeaderboardFromURL)) { _ in
-            print("🔗 Showing leaderboard from URL")
+            analytics.setSensitiveScreenVisible(true)
             showingLeaderboard = true
         }
     }
     
+    private func updateReplayPrivacy() {
+        analytics.setSensitiveScreenVisible(showingWinAlert || showingLeaderboard || showingPrivacySettings || game.gameState == .won)
+    }
+
     private func guessWord() {
         guard !inputText.isEmpty else { return }
         
         let result = game.guessWord(inputText)
+        if game.gameState == .won { analytics.setSensitiveScreenVisible(true) }
         
         // Track analytics based on whether the word was valid
         if result.isValid {
             analytics.trackWordGuessed(
-                word: inputText.uppercased(),
                 lettersInSecretWordCount: game.currentWord.count,
                 correctPositionLettersCount: result.correctPositions,
                 incorrectPositionLettersCount: result.wrongPositions
             )
         } else {
             // Track error when word is invalid
-            analytics.trackErrorEncountered(
-                invalidWord: inputText.uppercased(),
-                errorMessage: game.errorMessage
-            )
+            analytics.trackErrorEncountered()
         }
         
         inputText = ""

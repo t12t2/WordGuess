@@ -26,15 +26,6 @@
 				<string>wordguess</string>
 			</array>
 		</dict>
-		<dict>
-			<key>CFBundleURLName</key>
-			<string>com.example.WordGuess.amplitude</string>
-			<key>CFBundleURLSchemes</key>
-			<array>
-				<string>amplitude-API_Key</string>
-				<string>amp-PROJECT_ID</string>
-			</array>
-		</dict>
 	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
