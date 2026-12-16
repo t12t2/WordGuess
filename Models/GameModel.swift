@@ -1,5 +1,5 @@
 import Foundation
-import SwiftUI
+import Combine
 
 enum GameState {
     case waiting
@@ -790,10 +790,18 @@ class GameModel: ObservableObject {
     }
     
     func guessWord(_ word: String) -> (isValid: Bool, correctPositions: Int, wrongPositions: Int) {
-        let upperWord = word.uppercased()
-        
-        // Clear previous error message
         errorMessage = ""
+        guard gameState == .playing, guessCount < maxGuesses else {
+            errorMessage = "No active game"
+            return (false, 0, 0)
+        }
+        // Bound input before normalization or dictionary lookup.
+        guard word.utf8.count == 5,
+              word.utf8.allSatisfy({ (65...90).contains($0) || (97...122).contains($0) }) else {
+            errorMessage = "Enter five English letters"
+            return (false, 0, 0)
+        }
+        let upperWord = word.uppercased()
         
         // Check word length first (must be exactly 5 letters)
         guard upperWord.count == 5 else {

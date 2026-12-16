@@ -27,18 +27,11 @@ struct ContentView: View {
             print("✅ Starting new game via URL")
             NotificationCenter.default.post(name: .startNewGameFromURL, object: nil)
             
-        case .gameWithWord(let word):
-            // Start game with specific word (for testing purposes)
-            print("✅ Starting game with word: \(word)")
-            NotificationCenter.default.post(name: .startGameWithWord, object: word)
-            
         case .leaderboard:
             // Navigate to leaderboard
             print("✅ Navigating to leaderboard")
             NotificationCenter.default.post(name: .showLeaderboardFromURL, object: nil)
-            
-        case .unknown(let url):
-            print("❌ Unknown URL route: \(url)")
+
         }
         
         // Clear route after handling
@@ -51,7 +44,6 @@ struct ContentView: View {
 // MARK: - Notification Names for URL Routing
 extension Notification.Name {
     static let startNewGameFromURL = Notification.Name("startNewGameFromURL")
-    static let startGameWithWord = Notification.Name("startGameWithWord") 
     static let showLeaderboardFromURL = Notification.Name("showLeaderboardFromURL")
 }
 

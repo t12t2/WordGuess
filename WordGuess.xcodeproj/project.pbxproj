@@ -421,24 +421,24 @@
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/amplitude/Amplitude-Swift";
 			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 1.0.0;
+				kind = exactVersion;
+				version = 1.20.4;
 			};
 		};
 		26EDA1D02E9B068E009887E9 /* XCRemoteSwiftPackageReference "AmplitudeSessionReplay-iOS" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/amplitude/AmplitudeSessionReplay-iOS";
 			requirement = {
-				branch = main;
-				kind = branch;
+				kind = exactVersion;
+				version = 0.20.2;
 			};
 		};
 		26EDA1D32E9B07B7009887E9 /* XCRemoteSwiftPackageReference "Amplitude-Engagement-Swift" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/amplitude/Amplitude-Engagement-Swift";
 			requirement = {
-				branch = main;
-				kind = branch;
+				kind = exactVersion;
+				version = 4.5.0;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
