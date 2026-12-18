@@ -18,58 +18,75 @@ class URLRouter: ObservableObject {
     
     /// Handle incoming URLs and route to appropriate screens
     func handle(_ url: URL) -> Bool {
-        print("🔗 URLRouter handling URL: \(url)")
-        
-        guard url.scheme == "wordguess" else {
-            print("⚠️ Unknown URL scheme: \(url.scheme ?? "nil")")
+        guard url.scheme?.lowercased() == "wordguess" else {
             return false
         }
         
-        let host = url.host ?? ""
-        let path = url.path
+        let host = (url.host ?? "").lowercased()
+        let path = url.path.lowercased()
         let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
         let queryItems = components?.queryItems
         
-        print("🔗 URL Details:")
-        print("   Host: \(host)")
-        print("   Path: \(path)")
-        print("   Query Items: \(queryItems?.description ?? "none")")
+        #if DEBUG
+        print("🔗 URLRouter handling host: \(host), path: \(path)")
+        #endif
         
-        // Route based on host and path
+        // Route based on strictly validated host, path, and query parameters
         switch host {
         case "game":
             if path == "/new" {
                 activeRoute = .newGame
-                print("✅ Routing to: New Game")
                 return true
-            } else if let wordParam = queryItems?.first(where: { $0.name == "word" })?.value {
-                activeRoute = .gameWithWord(wordParam)
-                print("✅ Routing to: Game with word '\(wordParam)'")
+            } else if path.isEmpty || path == "/" {
+                if let wordParam = queryItems?.first(where: { $0.name == "word" })?.value {
+                    guard let validatedWord = Self.validatedWordParameter(wordParam) else {
+                        rejectInvalidURL()
+                        return false
+                    }
+                    activeRoute = .gameWithWord(validatedWord)
+                    return true
+                }
+                activeRoute = .game
                 return true
             } else {
-                activeRoute = .game
-                print("✅ Routing to: Game Screen")
-                return true
+                rejectInvalidURL()
+                return false
             }
             
         case "leaderboard":
-            activeRoute = .leaderboard
-            print("✅ Routing to: Leaderboard")
-            return true
+            if path.isEmpty || path == "/" {
+                activeRoute = .leaderboard
+                return true
+            } else {
+                rejectInvalidURL()
+                return false
+            }
             
         default:
-            activeRoute = .unknown(url.absoluteString)
-            alertMessage = "Unknown URL: \(url.absoluteString)"
-            showAlert = true
-            print("❌ Unknown route: \(host)")
+            rejectInvalidURL()
             return false
         }
+    }
+    
+    /// Validates that a deep-link word parameter is exactly 5 ASCII letters
+    static func validatedWordParameter(_ rawWord: String) -> String? {
+        let trimmed = rawWord.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.count == 5,
+              trimmed.unicodeScalars.allSatisfy({ ($0.value >= 65 && $0.value <= 90) || ($0.value >= 97 && $0.value <= 122) }) else {
+            return nil
+        }
+        return trimmed.uppercased()
+    }
+    
+    private func rejectInvalidURL() {
+        activeRoute = .unknown("invalid")
+        alertMessage = "The requested link is not supported."
+        showAlert = true
     }
     
     /// Clear the current route
     func clearRoute() {
         activeRoute = nil
-        print("🔗 Route cleared")
     }
     
     /// Generate example URLs for testing
