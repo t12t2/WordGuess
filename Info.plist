@@ -16,6 +16,8 @@
 	<string>APPL</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
+	<key>AmplitudeAPIKey</key>
+	<string>$(AMPLITUDE_API_KEY)</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -24,15 +26,6 @@
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>wordguess</string>
-			</array>
-		</dict>
-		<dict>
-			<key>CFBundleURLName</key>
-			<string>com.example.WordGuess.amplitude</string>
-			<key>CFBundleURLSchemes</key>
-			<array>
-				<string>amplitude-API_Key</string>
-				<string>amp-PROJECT_ID</string>
 			</array>
 		</dict>
 	</array>
