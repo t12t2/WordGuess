@@ -37,8 +37,10 @@ struct ContentView: View {
             print("✅ Navigating to leaderboard")
             NotificationCenter.default.post(name: .showLeaderboardFromURL, object: nil)
             
-        case .unknown(let url):
-            print("❌ Unknown URL route: \(url)")
+        case .unknown:
+            #if DEBUG
+            print("❌ Unknown URL route")
+            #endif
         }
         
         // Clear route after handling

@@ -11,31 +11,23 @@ struct WordGuessApp: App {
                 .environmentObject(analytics)
                 .environmentObject(urlRouter)
                 .onOpenURL { url in
-                    print("📱 App received URL: \(url)")
+                    #if DEBUG
+                    print("📱 App received URL with scheme: \(url.scheme ?? "none")")
+                    #endif
                     
-                    // Check if this is an Amplitude preview URL first (high priority)
-                    let urlString = url.absoluteString.lowercased()
                     let urlScheme = url.scheme?.lowercased() ?? ""
                     
-                    if urlString.contains("amplitude") || urlScheme.hasPrefix("amp-") || urlScheme.hasPrefix("amplitude-") {
-                        print("🔍 Detected Amplitude URL - handling with priority")
-                        print("   🌐 URL: \(url)")
-                        print("   📋 Scheme: \(urlScheme)")
-                        let amplitudeHandled = analytics.handlePreviewURL(url)
-                        if amplitudeHandled {
-                            print("✅ Amplitude URL handled successfully")
-                            return
-                        }
+                    if urlScheme == "wordguess" {
+                        _ = urlRouter.handle(url)
+                        return
                     }
                     
-                    // Try custom URL router for wordguess:// schemes
-                    let handled = urlRouter.handle(url)
-                    
-                    if !handled {
-                        // Final fallback for any other Amplitude URLs we might have missed
-                        let amplitudeHandled = analytics.handlePreviewURL(url)
-                        print("🔗 URL handled by Amplitude fallback: \(amplitudeHandled)")
+                    #if DEBUG
+                    // Allow Amplitude preview URLs only in DEBUG builds and only for configured schemes
+                    if analytics.canHandlePreviewURL(url) {
+                        _ = analytics.handlePreviewURL(url)
                     }
+                    #endif
                 }
                 .alert("URL Navigation", isPresented: $urlRouter.showAlert) {
                     Button("OK") {
@@ -48,8 +40,10 @@ struct WordGuessApp: App {
                     // Reset userId to null on each app open
                     analytics.setUserId(nil)
                     
-                    // Print URL testing instructions on app launch
+                    #if DEBUG
+                    // Print URL testing instructions on app launch in debug builds only
                     URLRouter.printTestingInstructions()
+                    #endif
                 }
         }
     }

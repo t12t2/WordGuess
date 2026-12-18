@@ -251,10 +251,11 @@ struct GameView: View {
         .alert("You Won! 🎉", isPresented: $showingWinAlert) {
             TextField("Enter your name", text: $winnerName)
             Button("Save Score") {
-                if !winnerName.isEmpty {
-                    analytics.setUserIdFromName(winnerName)
+                let sanitizedName = String(winnerName.trimmingCharacters(in: .whitespacesAndNewlines).prefix(50))
+                if !sanitizedName.isEmpty {
+                    analytics.setUserIdFromName(sanitizedName)
                     let finalScore = max(0, game.score)
-                    leaderboard.addScore(name: winnerName, score: finalScore, word: game.currentWord, guesses: game.guessCount)
+                    leaderboard.addScore(name: sanitizedName, score: finalScore, word: game.currentWord, guesses: game.guessCount)
                 }
                 analytics.trackGameEnded(didWin: true, didGameComplete: true)
                 game.endGame()
@@ -307,8 +308,8 @@ struct GameView: View {
             analytics.trackGameStarted()
         }
         .onReceive(NotificationCenter.default.publisher(for: .startGameWithWord)) { notification in
-            if let word = notification.object as? String {
-                print("🔗 URL requested game with word: \(word) (starting random game instead)")
+            if let rawWord = notification.object as? String,
+               let validatedWord = URLRouter.validatedWordParameter(rawWord) {
                 if game.gameState != .waiting {
                     game.endGame()
                 }
@@ -316,8 +317,7 @@ struct GameView: View {
                 game.startNewGame()
                 analytics.trackGameStarted()
                 
-                // Show a message about the URL
-                urlRouter.alertMessage = "Game started! (Requested word: \(word))"
+                urlRouter.alertMessage = "Game started! (Requested word: \(validatedWord))"
                 urlRouter.showAlert = true
             }
         }

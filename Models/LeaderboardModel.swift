@@ -27,7 +27,17 @@ class LeaderboardModel: ObservableObject {
     }
     
     func addScore(name: String, score: Int, word: String, guesses: Int) {
-        let newScore = ScoreEntry(name: name, score: score, word: word, guesses: guesses)
+        let sanitizedName = String(
+            name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(50)
+        )
+        guard !sanitizedName.isEmpty else { return }
+        
+        let newScore = ScoreEntry(
+            name: sanitizedName,
+            score: max(0, score),
+            word: word,
+            guesses: max(0, guesses)
+        )
         scores.append(newScore)
         scores.sort { $0.score > $1.score } // Sort by highest score first
         

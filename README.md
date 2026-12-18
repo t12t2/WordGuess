@@ -87,42 +87,17 @@ A fun word guessing game built with SwiftUI featuring adorable cat drawings, pro
    - Copy your **API Key** (it will look like a long string of letters and numbers)
    - Example format: `a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6`
 
-   **Step 3d: Add API Key to the App**
+   **Step 3d: Add API Key via Xcode Build Settings (Do Not Hardcode in Source)**
    
-   Open `Analytics/AnalyticsManager.swift`:
-   ```swift
-   // Find this line (around line 14):
-   let apiKey = "API_Key"
+   `Info.plist` reads `AmplitudeAPIKey` from the `$(AMPLITUDE_API_KEY)` build setting, and `AnalyticsManager.swift` loads it from `Bundle.main`.
    
-   // Replace "API_Key" with your actual Amplitude API key:
-   let apiKey = "your_actual_api_key_here"
-   ```
+   - Add `AMPLITUDE_API_KEY = your_actual_api_key_here` in an untracked local `.xcconfig` file or in Xcode under **Target → Build Settings → User-Defined**.
+   - Avoid committing your Amplitude API key to Git.
+   - If `AMPLITUDE_API_KEY` is not configured, the app still runs cleanly with analytics disabled.
 
-   **Step 3e: Configure URL Schemes for Amplitude Engagement**
+   **Step 3e: Set Up Guides & Surveys Preview (Optional, Debug Builds Only)**
    
-   Open `Info.plist` (in Xcode, right-click → Open As → Source Code):
-   ```xml
-   <!-- Find these lines (around lines 34-35): -->
-   <string>amplitude-API_Key</string>
-   <string>amp-PROJECT_ID</string>
-   
-   <!-- Replace with your keys: -->
-   <string>amplitude-your_actual_api_key_here</string>
-   <string>amp-your_project_id_here</string>
-   ```
-   
-   To find your Project ID:
-   - In Amplitude dashboard, go to Settings → Projects
-   - Copy the **Project ID** (shorter alphanumeric string)
-   - Example: `a1b2c3d4e5`
-
-   **📝 Note**: If you skip this step, the app will crash on launch. To run without Amplitude:
-   - Comment out Amplitude initialization code in `AnalyticsManager.swift`
-   - Or use dummy values (analytics won't work but app will run)
-
-   **Step 3f: Set Up Guides & Surveys Preview (Optional but Recommended)**
-   
-   To preview Amplitude Guides and Surveys directly in your app, you need to add your project's unique URL scheme:
+   To preview Amplitude Guides and Surveys in debug builds, add your project's mobile URL scheme (`amp-YOUR_PROJECT_ID`) to `CFBundleURLTypes` in `Info.plist`:
    
    **Find Your URL Scheme:**
    1. Go to [Amplitude Settings → Projects](https://amplitude.com)
@@ -130,31 +105,23 @@ A fun word guessing game built with SwiftUI featuring adorable cat drawings, pro
    3. Click the **General** tab
    4. Find the **URL scheme (mobile)** field
    5. Copy the value (format: `amp-YOUR_PROJECT_ID`)
-   6. Example: `amp-b6f1505eaa6344e4`
    
-   **Add to Info.plist:**
-   
-   Open `Info.plist` in Xcode and find the Amplitude URL schemes section:
+   **Add to Info.plist (for local debug testing only):**
    ```xml
-   <!-- Look for this section in Info.plist: -->
    <dict>
        <key>CFBundleURLName</key>
        <string>com.example.WordGuess.amplitude</string>
        <key>CFBundleURLSchemes</key>
        <array>
-           <string>amplitude-your_actual_api_key_here</string>
-           <string>amp-PROJECT_ID</string>  ← Replace this!
+           <string>amp-YOUR_PROJECT_ID</string>
        </array>
    </dict>
-   
-   <!-- Replace amp-PROJECT_ID with your actual URL scheme: -->
-   <string>amp-b6f1505eaa6344e4</string>
    ```
    
    **Why this matters:**
-   - Enables preview mode for testing Guides and Surveys before going live
+   - Enables preview mode in `#if DEBUG` builds for testing Guides and Surveys before going live
    - Allows you to see surveys in your app using preview links from Amplitude dashboard
-   - Makes it easier to iterate on copy, targeting rules, and trigger logic
+   - Keeps preview mode disabled in Release builds
    
    **How to preview:**
    1. Create a survey or guide in Amplitude dashboard
@@ -285,7 +252,7 @@ To test Guides and Surveys in your app before publishing:
    ```bash
    xcrun simctl openurl booted "amp-YOUR_PROJECT_ID://preview?surveyId=YOUR_SURVEY_ID"
    ```
-   Replace `YOUR_PROJECT_ID` with your actual project ID (e.g., `amp-b6f1505eaa6344e4`)
+   Replace `YOUR_PROJECT_ID` with your actual project ID.
 
 **Method 2: On Physical Device**
 1. Email yourself the preview URL from Amplitude dashboard
@@ -317,27 +284,20 @@ If AmplitudeSwift fails to load:
 **Most likely cause**: Missing or invalid Amplitude API key
 
 **Solution**:
-1. Check `Analytics/AnalyticsManager.swift` - make sure you replaced `"API_Key"` with your actual key
+1. Check that `AMPLITUDE_API_KEY` is set in your Xcode Build Settings or local `.xcconfig` file
 2. Verify your API key is correct (copy it again from Amplitude dashboard)
 3. Check Xcode console for error messages related to Amplitude initialization
 
-**Temporary workaround** (to test app without Amplitude):
-```swift
-// In AnalyticsManager.swift, comment out Amplitude initialization:
-// self.amplitude = Amplitude(configuration: configuration)
-```
-
 ### Analytics Not Working
 - **API Key Issues**:
-  - Ensure you replaced `"API_Key"` with your actual Amplitude API key in `AnalyticsManager.swift`
+  - Ensure `AMPLITUDE_API_KEY` is set in your Xcode Build Settings or untracked `.xcconfig` file (do not hardcode it in source)
   - Verify the key is copied correctly (no extra spaces or quotes)
   - Check that the key is for the correct Amplitude project
   
-- **URL Scheme Issues**:
-  - Open `Info.plist` and verify:
-    - `amplitude-API_Key` is replaced with `amplitude-your_actual_api_key`
-    - `amp-PROJECT_ID` is replaced with `amp-your_actual_project_id`
+- **URL Scheme Issues (Debug Preview Mode)**:
+  - Open `Info.plist` and verify your `amp-YOUR_PROJECT_ID` URL scheme is registered under `CFBundleURLTypes`
   - Get your Project ID from Amplitude Settings → Projects
+  - Note: Amplitude preview URLs are only enabled in `DEBUG` builds
   
 - **Network & Permissions**:
   - Verify network permissions in simulator/device settings
